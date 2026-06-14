@@ -1,0 +1,121 @@
+# Default values for the LinkForge chart.
+# Every workload sets resource requests/limits and liveness+readiness probes.
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Shared image pull policy. scripts/up.sh overrides this to Never for kind-loaded
+# dev images so the kubelet never tries to pull from a registry.
+imagePullPolicy: IfNotPresent
+
+# -- API tier (Go HTTP service) -------------------------------------------------
+api:
+  replicaCount: 2
+  image:
+    repository: linkforge-api
+    tag: "1.0.0"
+  port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# -- Worker tier (Go background drainer) ---------------------------------------
+worker:
+  replicaCount: 1
+  image:
+    repository: linkforge-worker
+    tag: "1.0.0"
+  port: 8090
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# -- Web tier (nginx static UI + reverse proxy) --------------------------------
+web:
+  replicaCount: 2
+  image:
+    repository: linkforge-web
+    tag: "1.0.0"
+  port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# -- Postgres (StatefulSet) ----------------------------------------------------
+postgres:
+  image: postgres:16-alpine
+  port: 5432
+  storage: 1Gi
+  # storageClassName: ""   # empty -> cluster default
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# -- Redis (Deployment) --------------------------------------------------------
+redis:
+  image: redis:7-alpine
+  port: 6379
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+# -- Database credentials (rendered into a Secret) -----------------------------
+database:
+  user: linkforge
+  password: linkforge
+  name: linkforge
+
+# -- Ingress -------------------------------------------------------------------
+ingress:
+  enabled: true
+  className: nginx
+  host: linkforge.local
+  path: /
+  pathType: Prefix
+
+# -- In-cluster monitoring (Prometheus + Grafana) ------------------------------
+monitoring:
+  enabled: true
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    port: 9090
+    scrapeInterval: 15s
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+  grafana:
+    image: grafana/grafana:11.5.0
+    port: 3000
+    adminUser: admin
+    adminPassword: admin
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi

@@ -1,0 +1,22 @@
+LinkForge has been deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+1. Application URL (via Ingress):
+   http://{{ .Values.ingress.host }}/
+
+   Add to /etc/hosts (or use curl --resolve) so {{ .Values.ingress.host }} -> 127.0.0.1:
+     127.0.0.1  {{ .Values.ingress.host }}
+
+2. Smoke test the gate manually:
+     curl --resolve {{ .Values.ingress.host }}:80:127.0.0.1 http://{{ .Values.ingress.host }}/healthz
+     curl --resolve {{ .Values.ingress.host }}:80:127.0.0.1 -X POST \
+       -H 'Content-Type: application/json' \
+       -d '{"url":"https://example.com"}' \
+       http://{{ .Values.ingress.host }}/api/links
+
+{{- if .Values.monitoring.enabled }}
+
+3. Monitoring:
+   Prometheus: kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "linkforge.fullname" . }}-prometheus {{ .Values.monitoring.prometheus.port }}:{{ .Values.monitoring.prometheus.port }}
+   Grafana:    kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "linkforge.fullname" . }}-grafana {{ .Values.monitoring.grafana.port }}:{{ .Values.monitoring.grafana.port }}
+               (login: {{ .Values.monitoring.grafana.adminUser }} / {{ .Values.monitoring.grafana.adminPassword }})
+{{- end }}

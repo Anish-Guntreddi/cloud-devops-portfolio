@@ -1,0 +1,7 @@
+# Build artifacts
+/bin/
+# Verify / runtime output (server logs, pid)
+/.verify-out/
+# Go
+*.test
+*.out

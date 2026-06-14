@@ -1,0 +1,16 @@
+{{- if .Values.monitoring.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ printf "%s-prometheus" (include "linkforge.fullname" .) }}
+  labels:
+    {{- include "linkforge.labels" . | nindent 4 }}
+    app.kubernetes.io/component: prometheus
+spec:
+  selector:
+    {{- include "linkforge.selectorLabels" (dict "ctx" . "component" "prometheus") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.monitoring.prometheus.port }}
+      targetPort: http
+{{- end }}

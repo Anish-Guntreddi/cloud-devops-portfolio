@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LinkForge — URL Shortener</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #141a2e;
+      --accent: #5b8cff;
+      --accent-2: #36d399;
+      --text: #e6e9f2;
+      --muted: #8b93a7;
+      --border: #232b45;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, #1a2342 0%, var(--bg) 60%) var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+    header h1 { font-size: 2rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+    header p { color: var(--muted); margin: 0 0 28px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    form { display: flex; gap: 10px; flex-wrap: wrap; }
+    input[type="url"] {
+      flex: 1 1 320px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0e1424;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    input[type="url"]:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+    button {
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.6; cursor: progress; }
+    .result { margin-top: 14px; font-size: 0.95rem; }
+    .result a { color: var(--accent-2); text-decoration: none; }
+    .result a:hover { text-decoration: underline; }
+    .msg-error { color: #ff6b6b; }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; color: var(--muted); font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    th { color: var(--muted); font-weight: 600; }
+    td.code a { color: var(--accent); text-decoration: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    td.url { color: var(--text); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    td.clicks { text-align: right; font-variant-numeric: tabular-nums; }
+    .empty { color: var(--muted); padding: 16px 8px; }
+    footer { color: var(--muted); font-size: 0.8rem; text-align: center; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>LinkForge</h1>
+      <p>A tiny URL shortener running on Kubernetes via Helm.</p>
+    </header>
+
+    <section class="card">
+      <h2>Shorten a URL</h2>
+      <form id="shorten-form">
+        <input id="url-input" type="url" placeholder="https://example.com/some/long/path" required />
+        <button id="submit-btn" type="submit">Shorten</button>
+      </form>
+      <div id="result" class="result"></div>
+    </section>
+
+    <section class="card">
+      <h2>Recent links</h2>
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Destination</th><th style="text-align:right">Clicks</th></tr>
+        </thead>
+        <tbody id="links-body">
+          <tr><td colspan="3" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>LinkForge · CloudForge portfolio · refreshes every 4s</footer>
+  </div>
+
+  <script>
+    const $ = (sel) => document.querySelector(sel);
+
+    async function loadLinks() {
+      try {
+        const res = await fetch("/api/links", { headers: { "Accept": "application/json" } });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        renderLinks(data.links || []);
+      } catch (err) {
+        // Leave the existing table in place on a transient error.
+        console.error("loadLinks failed", err);
+      }
+    }
+
+    function renderLinks(links) {
+      const body = $("#links-body");
+      if (!links.length) {
+        body.innerHTML = '<tr><td colspan="3" class="empty">No links yet — shorten one above.</td></tr>';
+        return;
+      }
+      body.innerHTML = links.map((l) => {
+        const short = "/r/" + encodeURIComponent(l.code);
+        return (
+          '<tr>' +
+          '<td class="code"><a href="' + short + '" target="_blank" rel="noopener">' + escapeHtml(l.code) + '</a></td>' +
+          '<td class="url" title="' + escapeHtml(l.url) + '">' + escapeHtml(l.url) + '</td>' +
+          '<td class="clicks">' + (l.clicks ?? 0) + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    $("#shorten-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = $("#url-input");
+      const btn = $("#submit-btn");
+      const result = $("#result");
+      const url = input.value.trim();
+      if (!url) return;
+
+      btn.disabled = true;
+      result.textContent = "";
+      result.className = "result";
+      try {
+        const res = await fetch("/api/links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+        result.innerHTML =
+          'Created: <a href="' + escapeHtml(data.short_url) + '" target="_blank" rel="noopener">' +
+          escapeHtml(data.short_url) + '</a>';
+        input.value = "";
+        await loadLinks();
+      } catch (err) {
+        result.className = "result msg-error";
+        result.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadLinks();
+    setInterval(loadLinks, 4000);
+  </script>
+</body>
+</html>

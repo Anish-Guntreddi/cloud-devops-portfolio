@@ -1,0 +1,42 @@
+{{- if .Values.monitoring.enabled -}}
+{{- $promSvc := printf "%s-prometheus" (include "linkforge.fullname" .) -}}
+# Grafana datasource provisioning: wire up the in-cluster Prometheus.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-grafana-datasources" (include "linkforge.fullname" .) }}
+  labels:
+    {{- include "linkforge.labels" . | nindent 4 }}
+    app.kubernetes.io/component: grafana
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://{{ $promSvc }}.{{ .Release.Namespace }}.svc:{{ .Values.monitoring.prometheus.port }}
+        isDefault: true
+        editable: false
+---
+# Grafana dashboard provider: load JSON dashboards from a mounted directory.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-grafana-providers" (include "linkforge.fullname" .) }}
+  labels:
+    {{- include "linkforge.labels" . | nindent 4 }}
+    app.kubernetes.io/component: grafana
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: linkforge
+        orgId: 1
+        folder: LinkForge
+        type: file
+        disableDeletion: true
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards
+{{- end }}

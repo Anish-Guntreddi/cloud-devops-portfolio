@@ -1,0 +1,46 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# ---- Node ----
+node_modules/
+dist/
+.cache/
+npm-debug.log*
+
+# ---- Go ----
+bin/
+*.test
+*.out
+deploylite-server
+deploylite/server/deploylite
+
+# ---- Docker / build artifacts ----
+*.log
+tmp/
+.tmp/
+data/
+**/grafana-data/
+**/prometheus-data/
+**/loki-data/
+**/tempo-data/
+**/pg-data/
+
+# ---- Kubernetes / local clusters ----
+kubeconfig
+*.kubeconfig
+
+# ---- OS / editor ----
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ---- Verification scratch ----
+.remember/
+**/.verify-out/

@@ -1,0 +1,65 @@
+# OpenTelemetry Collector — the single funnel for all three pillars.
+# The demo service sends OTLP/HTTP here; the collector fans out:
+#   metrics -> Prometheus exporter (scraped by Prometheus on :8889)
+#   logs    -> Loki via OTLP/HTTP
+#   traces  -> Tempo via OTLP/gRPC
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 2s
+  resource:
+    attributes:
+      - key: collector
+        value: observekit
+        action: upsert
+
+exporters:
+  # Metrics: exposed in Prometheus format on :8889/metrics.
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    enable_open_metrics: true
+    resource_to_telemetry_conversion:
+      enabled: true
+  # Logs: Loki's native OTLP ingest endpoint (/otlp/v1/logs is appended).
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+    tls:
+      insecure: true
+  # Traces: Tempo's OTLP gRPC receiver.
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+  debug:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  telemetry:
+    metrics:
+      level: detailed
+      address: 0.0.0.0:8888
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [resource, batch]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [resource, batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [resource, batch]
+      exporters: [otlphttp/loki]

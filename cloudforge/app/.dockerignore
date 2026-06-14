@@ -1,0 +1,7 @@
+# Keep the Go build context small and reproducible.
+web/
+Dockerfile.api
+Dockerfile.worker
+*.md
+.git
+.gitignore

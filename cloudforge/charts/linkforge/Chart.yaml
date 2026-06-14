@@ -1,0 +1,14 @@
+apiVersion: v2
+name: linkforge
+description: LinkForge — a 3-tier URL shortener (web/api/worker) with Postgres, Redis, Ingress, and in-cluster Prometheus + Grafana monitoring.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - url-shortener
+  - kubernetes
+  - helm
+  - prometheus
+  - grafana
+maintainers:
+  - name: Anish Guntreddi

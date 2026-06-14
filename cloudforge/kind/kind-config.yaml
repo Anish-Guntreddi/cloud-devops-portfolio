@@ -1,0 +1,22 @@
+# kind cluster for CloudForge / LinkForge.
+# The control-plane node is labelled ingress-ready=true so the official
+# ingress-nginx kind manifest schedules its controller here, and host ports
+# 80/443 are mapped through so the host can reach the ingress.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: cloudforge
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+    extraPortMappings:
+      - containerPort: 80
+        hostPort: 80
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 443
+        protocol: TCP

@@ -1,0 +1,24 @@
+# DeployLite uses Postgres only as its status store. The orchestrator itself
+# runs on the HOST (not in a container) so it can reach the host Docker daemon
+# to build images and run/stop deploy containers. See RUNBOOK.md for the
+# security model and safer production alternatives.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: deploylite-db
+    environment:
+      POSTGRES_USER: deploylite
+      POSTGRES_PASSWORD: deploylite
+      POSTGRES_DB: deploylite
+    ports:
+      - "5433:5432"
+    volumes:
+      - deploylite-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deploylite -d deploylite"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  deploylite-db-data:

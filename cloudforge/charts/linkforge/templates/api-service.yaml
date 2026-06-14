@@ -1,0 +1,19 @@
+{{- $component := "api" -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "linkforge.componentName" (dict "ctx" . "component" $component) }}
+  labels:
+    {{- include "linkforge.labels" . | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: {{ .Values.api.port | quote }}
+    prometheus.io/path: /metrics
+spec:
+  selector:
+    {{- include "linkforge.selectorLabels" (dict "ctx" . "component" $component) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.api.port }}
+      targetPort: http

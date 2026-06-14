@@ -1,0 +1,16 @@
+{{- if .Values.monitoring.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ printf "%s-grafana" (include "linkforge.fullname" .) }}
+  labels:
+    {{- include "linkforge.labels" . | nindent 4 }}
+    app.kubernetes.io/component: grafana
+spec:
+  selector:
+    {{- include "linkforge.selectorLabels" (dict "ctx" . "component" "grafana") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.monitoring.grafana.port }}
+      targetPort: http
+{{- end }}

@@ -1,0 +1,35 @@
+groups:
+  - name: observekit
+    rules:
+      # Primary demo alert. `for` is intentionally short (30s) so the verify
+      # script can prove it fires in seconds; production would use 5m.
+      - alert: HighErrorRate
+        expr: >
+          sum(rate(app_http_requests_total{status_class="5xx"}[1m]))
+          / clamp_min(sum(rate(app_http_requests_total[1m])), 0.001)
+          > 0.2
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "High 5xx error rate on observekit-demo"
+          description: "5xx ratio is {{ $value | humanizePercentage }} over the last minute."
+
+      - alert: HighLatencyP95
+        expr: >
+          histogram_quantile(0.95,
+            sum(rate(app_http_server_duration_seconds_bucket[2m])) by (le)) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency above 1s"
+          description: "p95 request latency is {{ $value }}s."
+
+      - alert: ServiceProbeDown
+        expr: probe_success == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Blackbox probe failing for {{ $labels.instance }}"
